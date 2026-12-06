@@ -12,9 +12,16 @@ export default function LoginPage() {
   const [invite, setInvite] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [inviteRequired, setInviteRequired] = useState(false);
 
   useEffect(() => {
-    if (IS_DEMO) window.location.href = "/";
+    if (IS_DEMO) {
+      window.location.href = "/";
+      return;
+    }
+    api<{ inviteRequired: boolean }>("/api/auth/signup")
+      .then((r) => setInviteRequired(r.inviteRequired))
+      .catch(() => {});
   }, []);
 
   async function submit(e: React.FormEvent) {
@@ -47,7 +54,8 @@ export default function LoginPage() {
 
         <div className="rounded-3xl bg-surface border border-line shadow-card p-6">
           <Segmented
-            className="w-full grid grid-cols-2 mb-5"
+            full
+            className="mb-5"
             value={mode}
             onChange={(m) => {
               setMode(m);
@@ -55,7 +63,7 @@ export default function LoginPage() {
             }}
             options={[
               { value: "login", label: "登录" },
-              { value: "signup", label: "用邀请码注册" },
+              { value: "signup", label: "注册" },
             ]}
           />
           <form onSubmit={submit} className="space-y-3">
@@ -78,7 +86,7 @@ export default function LoginPage() {
               onChange={(e) => setPassword(e.target.value)}
               className="input h-12"
             />
-            {mode === "signup" && (
+            {mode === "signup" && inviteRequired && (
               <input
                 required
                 placeholder="邀请码"

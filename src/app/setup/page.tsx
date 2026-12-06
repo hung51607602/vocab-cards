@@ -11,7 +11,6 @@ export default function SetupPage() {
           <li>NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY</li>
           <li>SUPABASE_SECRET_KEY</li>
           <li>DEEPSEEK_API_KEY</li>
-          <li>INVITE_CODES</li>
         </ul>
         <p className="text-[13px] text-ink-3">详细步骤见项目 README 的「部署」一节。只想在本机试用？运行 npm run demo。</p>
       </div>

@@ -68,7 +68,7 @@
    - Publishable key（旧版叫 anon public） → `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
    - Secret key（旧版叫 service_role） → `SUPABASE_SECRET_KEY` ⚠️ 这个不能给任何人看
 
-> 注册由网站用邀请码处理，不需要在 Supabase 里开邮件验证。
+> 注册由网站自己处理（不需要邮件验证），所以不用改 Supabase 里的登录设置。
 
 ### 第 2 步：准备 AI Key
 
@@ -86,12 +86,12 @@
    | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | 第 1 步的 Publishable key |
    | `SUPABASE_SECRET_KEY` | 第 1 步的 Secret key |
    | `DEEPSEEK_API_KEY` | 第 2 步的 DeepSeek Key |
-   | `INVITE_CODES` | 自己定的邀请码，例如 `hung2026`（多个用英文逗号分隔，给同学用另一个码） |
-   | `ADMIN_EMAILS` | 你自己的邮箱（不受每日 AI 次数限制） |
+   | `INVITE_CODES` | （可选）不填 = 任何人都能注册；填了（例如 `hung2026`）= 注册时要输入邀请码 |
+   | `ADMIN_EMAILS` | （可选）你自己的邮箱，不受每日 AI 次数限制 |
    | `ANTHROPIC_API_KEY` | （可选）Claude Key |
 
 3. 点 **Deploy**，等 1–2 分钟。完成后会得到一个网址，例如 `https://vocab-cards-xxx.vercel.app`。
-4. 打开网址 → **用邀请码注册** → 填邮箱、密码、邀请码 → 进入网站。
+4. 打开网址 → **注册** → 填邮箱、密码（设置了邀请码的话还要填邀请码）→ 进入网站。
 5. 手机上用 Safari 打开网址 → 分享 → **添加到主屏幕**，就像 App 一样使用。
 
 ### 以后更新
@@ -100,7 +100,9 @@
 
 ### 给同学用
 
-把网址和邀请码发给他们即可。每个人的词库、进度完全独立。默认每人每天最多 300 次 AI 调用（`AI_DAILY_LIMIT` 可改），费用都算在你的 DeepSeek 账户上；共享的卡片内容可以大幅减少重复生成。
+> ⚠️ 开放注册时，任何拿到网址的人都能注册并消耗你的 DeepSeek 余额（每人每天上限 `AI_DAILY_LIMIT`，默认 300 次）。如果发现陌生人在用，在 Vercel 加上 `INVITE_CODES` 并 Redeploy，注册就会改为需要邀请码。
+
+把网址（设置了邀请码的话连同邀请码）发给他们即可。每个人的词库、进度完全独立。默认每人每天最多 300 次 AI 调用（`AI_DAILY_LIMIT` 可改），费用都算在你的 DeepSeek 账户上；共享的卡片内容可以大幅减少重复生成。
 
 ---
 
@@ -128,7 +130,7 @@ npm run dev
 以下是和你一起确认过的需求，作为后续开发的依据。
 
 **使用方式**
-- 个人使用为主，可能分享给同学 → 邮箱 + 密码登录，用**邀请码**注册，每人数据独立
+- 个人使用为主，可能分享给同学 → 邮箱 + 密码登录，开放注册（可选用**邀请码**限制），每人数据独立
 - 主要用手机，电脑同步 → 云端数据库（Supabase）+ Vercel 部署
 - 背的是上课学的单词，用于考试
 
@@ -184,7 +186,7 @@ npm run dev
 supabase/schema.sql          数据库表、行级权限、函数（在 Supabase SQL Editor 运行）
 src/proxy.ts                 登录检查（Next.js 16 的 middleware 现在叫 proxy）
 src/app/(main)/              各页面：page.tsx(学习) learn review spell upload words me memo settings
-src/app/login                登录 / 邀请码注册
+src/app/login                登录 / 注册
 src/app/api/                 后端接口
   extract                      AI 识别单词（文字或图片）
   words, words/[id]            单词表、导入、删除、改标记
@@ -195,7 +197,7 @@ src/app/api/                 后端接口
   group                        AI 分组（自动换分组方式）
   review                       挑选复习的词
   stats, memos, me             统计、备忘录、个人设置
-  auth/signup                  邀请码注册
+  auth/signup                  注册（可选邀请码）
 src/lib/ai/                  AI 接口（DeepSeek / Claude）、提示词、演示数据
 src/lib/store/               数据访问层：supabase.ts（线上）、local.ts（演示模式）
 src/lib/server/logic.ts      卡片生成、分组、batch 规则

@@ -2,12 +2,20 @@ import { serverConfig } from "@/lib/config";
 import { handle, HttpError, readJson } from "@/lib/http";
 import { supabaseAdmin } from "@/lib/supabase/server";
 
-/** 使用邀请码注册（注册后不需要邮件验证，可以直接登录） */
+/** 登录页用来判断注册时要不要填邀请码 */
+export const GET = handle(async () => {
+  return Response.json({ inviteRequired: serverConfig().inviteCodes.length > 0 });
+});
+
+/**
+ * 注册（注册后不需要邮件验证，可以直接登录）
+ * - 没有设置 INVITE_CODES：开放注册，任何人都可以注册
+ * - 设置了 INVITE_CODES：需要填写其中一个邀请码
+ */
 export const POST = handle(async (req: Request) => {
   const { email, password, invite } = await readJson<{ email?: string; password?: string; invite?: string }>(req);
   const { inviteCodes } = serverConfig();
-  if (!inviteCodes.length) throw new HttpError(403, "注册还没有开放（管理员未设置邀请码）");
-  if (!invite || !inviteCodes.includes(invite.trim())) throw new HttpError(403, "邀请码不正确");
+  if (inviteCodes.length && (!invite || !inviteCodes.includes(invite.trim()))) throw new HttpError(403, "邀请码不正确");
   const mail = String(email ?? "")
     .trim()
     .toLowerCase();
