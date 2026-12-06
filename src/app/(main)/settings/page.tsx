@@ -221,7 +221,7 @@ export default function SettingsPage() {
           </div>
         </Section>
 
-        <p className="text-center text-[12px] text-ink-3">{profile.email}</p>
+        <p className="text-center text-[12px] text-ink-3">{profile.username ? `用户名：${profile.username}` : null}</p>
       </div>
     </div>
   );

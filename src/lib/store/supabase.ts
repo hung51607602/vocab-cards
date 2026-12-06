@@ -44,23 +44,17 @@ export class SupabaseStore implements Store {
   constructor(
     private db: SupabaseClient,
     public userId: string,
-    public email: string | null,
+    public username: string | null,
   ) {}
 
   async getProfile(): Promise<Profile> {
     let row = check(await this.db.from("profiles").select("*").eq("id", this.userId).maybeSingle()) as Row | null;
     if (!row) {
-      row = check(
-        await this.db
-          .from("profiles")
-          .upsert({ id: this.userId, display_name: this.email?.split("@")[0] ?? null })
-          .select("*")
-          .single(),
-      ) as Row;
+      row = check(await this.db.from("profiles").upsert({ id: this.userId, display_name: this.username }).select("*").single()) as Row;
     }
     return {
       id: this.userId,
-      email: this.email,
+      username: this.username,
       display_name: (row.display_name as string) ?? null,
       settings: { ...DEFAULT_SETTINGS, ...((row.settings as object) ?? {}) },
       grouping: (row.grouping as Profile["grouping"]) ?? {},

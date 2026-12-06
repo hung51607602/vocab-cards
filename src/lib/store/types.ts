@@ -25,7 +25,7 @@ export interface ProfilePatch {
 /** 数据访问层：Supabase（线上）与本地 JSON（演示模式）各实现一份 */
 export interface Store {
   userId: string;
-  email: string | null;
+  username: string | null;
 
   getProfile(): Promise<Profile>;
   updateProfile(patch: ProfilePatch): Promise<void>;

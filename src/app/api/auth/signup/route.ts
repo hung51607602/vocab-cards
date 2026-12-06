@@ -1,23 +1,32 @@
+import { authErrorMessage, normalizeUsername, PASSWORD_MIN, usernameToEmail, validateUsername } from "@/lib/account";
+import { serverConfig } from "@/lib/config";
 import { handle, HttpError, readJson } from "@/lib/http";
-import { supabaseAdmin } from "@/lib/supabase/server";
+import { supabaseAdmin, supabaseServer } from "@/lib/supabase/server";
 
-/** 注册：任何人都可以用邮箱 + 密码注册，不需要邮件验证，注册后直接登录 */
+/** 注册：用户名 + 密码（至少 6 位），注册成功后直接登录 */
 export const POST = handle(async (req: Request) => {
-  const { email, password } = await readJson<{ email?: string; password?: string }>(req);
-  const mail = String(email ?? "")
-    .trim()
-    .toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) throw new HttpError(400, "邮箱格式不正确");
-  if (String(password ?? "").length < 6) throw new HttpError(400, "密码至少 6 位");
+  const { username, password } = await readJson<{ username?: string; password?: string }>(req);
+  const name = String(username ?? "");
+  const pass = String(password ?? "");
+  const bad = validateUsername(name);
+  if (bad) throw new HttpError(400, bad);
+  if (pass.length < PASSWORD_MIN) throw new HttpError(400, `密码至少 ${PASSWORD_MIN} 位`);
 
+  const email = usernameToEmail(name, serverConfig().authEmailDomain);
   const { error } = await supabaseAdmin().auth.admin.createUser({
-    email: mail,
-    password: String(password),
+    email,
+    password: pass,
     email_confirm: true,
+    user_metadata: { username: normalizeUsername(name) },
   });
   if (error) {
-    if (/already|registered|exists/i.test(error.message)) throw new HttpError(409, "这个邮箱已经注册过了，请直接登录");
-    throw new HttpError(400, error.message);
+    if (/already|registered|exists/i.test(error.message)) throw new HttpError(409, "这个用户名已经有人用了，换一个吧");
+    if (/password/i.test(error.message)) throw new HttpError(400, `密码至少 ${PASSWORD_MIN} 位`);
+    throw new HttpError(400, `注册失败：${authErrorMessage(error.message)}`);
   }
+
+  const db = await supabaseServer();
+  const login = await db.auth.signInWithPassword({ email, password: pass });
+  if (login.error) throw new HttpError(400, `注册成功，但自动登录失败，请手动登录（${login.error.message}）`);
   return Response.json({ ok: true });
 });

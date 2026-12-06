@@ -37,7 +37,7 @@ export default function MePage() {
 
   return (
     <div className="pb-6">
-      <PageHeader title="我的" sub={profile?.email ?? undefined} />
+      <PageHeader title="我的" sub={profile?.username ?? undefined} />
       {error && <ErrorNote msg={error} onRetry={load} />}
       {!stats && !error && <Spinner className="py-16" />}
 

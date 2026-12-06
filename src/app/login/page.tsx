@@ -1,13 +1,13 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Button, ErrorNote, Segmented } from "@/components/ui";
+import { PASSWORD_MIN, USERNAME_RULE, validateUsername } from "@/lib/account";
 import { api, errMsg } from "@/lib/client/api";
 import { IS_DEMO } from "@/lib/config";
-import { supabaseBrowser } from "@/lib/supabase/browser";
 
 export default function LoginPage() {
   const [mode, setMode] = useState<"login" | "signup">("login");
-  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -22,10 +22,10 @@ export default function LoginPage() {
     setError(null);
     try {
       if (mode === "signup") {
-        await api("/api/auth/signup", { body: { email, password } });
+        const bad = validateUsername(username);
+        if (bad) throw new Error(bad);
       }
-      const { error } = await supabaseBrowser().auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
-      if (error) throw new Error(/invalid/i.test(error.message) ? "邮箱或密码不正确" : error.message);
+      await api(mode === "signup" ? "/api/auth/signup" : "/api/auth/login", { body: { username, password } });
       window.location.href = "/";
     } catch (err) {
       setError(errMsg(err));
@@ -60,24 +60,27 @@ export default function LoginPage() {
           />
           <form onSubmit={submit} className="space-y-3">
             <input
-              type="email"
               required
-              autoComplete="email"
-              placeholder="邮箱"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              autoComplete="username"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              placeholder="用户名"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
               className="input h-12"
             />
             <input
               type="password"
               required
-              minLength={6}
+              minLength={PASSWORD_MIN}
               autoComplete={mode === "login" ? "current-password" : "new-password"}
-              placeholder={mode === "login" ? "密码" : "设置密码（至少 6 位）"}
+              placeholder={mode === "login" ? "密码" : `设置密码（至少 ${PASSWORD_MIN} 位）`}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="input h-12"
             />
+            {mode === "signup" && <p className="text-[12px] text-ink-3 px-1">{USERNAME_RULE}</p>}
             {error && <ErrorNote msg={error} />}
             <Button type="submit" className="w-full h-12" loading={busy}>
               {mode === "login" ? "登录" : "注册并登录"}

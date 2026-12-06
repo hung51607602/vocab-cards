@@ -111,7 +111,7 @@ export interface ActiveBatch {
 
 export interface Profile {
   id: string;
-  email: string | null;
+  username: string | null;
   display_name: string | null;
   settings: Settings;
   grouping: Grouping;

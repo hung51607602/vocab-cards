@@ -22,7 +22,7 @@ import type { ProfilePatch, Store } from "./types";
  * 线上部署请使用 Supabase。
  */
 interface DB {
-  profile: Omit<Profile, "id" | "email">;
+  profile: Omit<Profile, "id" | "username">;
   entries: Record<string, { content: WordContent | null; summary: string | null }>;
   words: (UserWord & { extra_examples: ExtraExample[] })[];
   logs: { id: string; mode: ViewMode; result: ViewResult | null; at: string }[];
@@ -68,13 +68,13 @@ const uid = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
 
 export class LocalStore implements Store {
   userId = "demo";
-  email = "demo@local";
+  username = "demo";
 
   async getProfile(): Promise<Profile> {
     const db = await load();
     return {
       id: this.userId,
-      email: this.email,
+      username: this.username,
       ...db.profile,
       settings: { ...DEFAULT_SETTINGS, ...db.profile.settings },
     };

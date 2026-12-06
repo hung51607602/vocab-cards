@@ -26,13 +26,12 @@ export function pickProvider(preferred: AIProvider): AIProvider | null {
   return null;
 }
 
-/** 每人每天的 AI 调用上限（管理员不限） */
+/** 每人每天的 AI 调用上限 */
 export async function aiGuard(store: Store) {
   if (IS_DEMO) return;
   const c = serverConfig();
   const n = await store.aiUsageInc();
-  const admin = store.email && c.adminEmails.includes(store.email.toLowerCase());
-  if (!admin && n > c.aiDailyLimit) throw new HttpError(429, `今天的 AI 使用次数已达上限（${c.aiDailyLimit} 次），明天再来吧`);
+  if (n > c.aiDailyLimit) throw new HttpError(429, `今天的 AI 使用次数已达上限（${c.aiDailyLimit} 次），明天再来吧`);
 }
 
 function parseJson<T>(text: string): T {
