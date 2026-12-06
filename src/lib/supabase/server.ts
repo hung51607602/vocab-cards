@@ -27,7 +27,21 @@ export async function supabaseServer() {
 export function supabaseAdmin() {
   const { supabaseSecret } = serverConfig();
   if (!supabaseSecret) throw new Error("缺少 SUPABASE_SECRET_KEY 环境变量");
+  if (supabaseSecret === SUPABASE_PUBLIC_KEY || supabaseSecret.startsWith("sb_publishable_") || jwtRole(supabaseSecret) === "anon") {
+    throw new Error("SUPABASE_SECRET_KEY 填成了 Publishable（anon）key，请改填 Secret key（sb_secret_ 开头，或旧版的 service_role）");
+  }
   return createClient(SUPABASE_URL, supabaseSecret, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
+}
+
+/** 旧版 Key 是 JWT，读出里面的 role 用来检查有没有填错 */
+function jwtRole(key: string): string | null {
+  const part = key.split(".")[1];
+  if (!part) return null;
+  try {
+    return JSON.parse(Buffer.from(part, "base64url").toString("utf8")).role ?? null;
+  } catch {
+    return null;
+  }
 }

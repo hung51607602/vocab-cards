@@ -160,3 +160,9 @@ grant select, insert, update, delete on all tables in schema public to authentic
 grant usage, select on all sequences in schema public to authenticated;
 grant execute on all functions in schema public to authenticated;
 revoke all on all tables in schema public from anon;
+
+-- 服务端（Secret key）需要写入共享词条、创建账号。新版 Supabase 不会自动授权，所以要明确写出来
+grant usage on schema public to service_role;
+grant all on all tables in schema public to service_role;
+grant all on all sequences in schema public to service_role;
+grant execute on all functions in schema public to service_role;
