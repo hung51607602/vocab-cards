@@ -9,19 +9,11 @@ export default function LoginPage() {
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [invite, setInvite] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [inviteRequired, setInviteRequired] = useState(false);
 
   useEffect(() => {
-    if (IS_DEMO) {
-      window.location.href = "/";
-      return;
-    }
-    api<{ inviteRequired: boolean }>("/api/auth/signup")
-      .then((r) => setInviteRequired(r.inviteRequired))
-      .catch(() => {});
+    if (IS_DEMO) window.location.href = "/";
   }, []);
 
   async function submit(e: React.FormEvent) {
@@ -30,7 +22,7 @@ export default function LoginPage() {
     setError(null);
     try {
       if (mode === "signup") {
-        await api("/api/auth/signup", { body: { email, password, invite } });
+        await api("/api/auth/signup", { body: { email, password } });
       }
       const { error } = await supabaseBrowser().auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
       if (error) throw new Error(/invalid/i.test(error.message) ? "邮箱或密码不正确" : error.message);
@@ -86,16 +78,6 @@ export default function LoginPage() {
               onChange={(e) => setPassword(e.target.value)}
               className="input h-12"
             />
-            {mode === "signup" && inviteRequired && (
-              <input
-                required
-                placeholder="邀请码"
-                value={invite}
-                onChange={(e) => setInvite(e.target.value)}
-                className="input h-12"
-                autoCapitalize="none"
-              />
-            )}
             {error && <ErrorNote msg={error} />}
             <Button type="submit" className="w-full h-12" loading={busy}>
               {mode === "login" ? "登录" : "注册并登录"}

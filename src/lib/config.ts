@@ -13,10 +13,6 @@ export function serverConfig() {
     deepseekBase: process.env.DEEPSEEK_BASE_URL || "https://api.deepseek.com",
     claudeKey: process.env.ANTHROPIC_API_KEY ?? "",
     claudeModel: process.env.CLAUDE_MODEL || "claude-sonnet-5-5",
-    inviteCodes: (process.env.INVITE_CODES ?? "")
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean),
     adminEmails: (process.env.ADMIN_EMAILS ?? "")
       .split(",")
       .map((s) => s.trim().toLowerCase())

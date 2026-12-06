@@ -23,7 +23,7 @@ export async function supabaseServer() {
   });
 }
 
-/** 管理员权限（只在服务端使用，用于写入共享词条、邀请码注册） */
+/** 管理员权限（只在服务端使用，用于写入共享词条、注册账号） */
 export function supabaseAdmin() {
   const { supabaseSecret } = serverConfig();
   if (!supabaseSecret) throw new Error("缺少 SUPABASE_SECRET_KEY 环境变量");
