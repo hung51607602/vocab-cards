@@ -13,7 +13,7 @@ export function normalizeTerm(raw: string): string {
 }
 
 export function isValidTerm(t: string): boolean {
-  return /^[a-z][a-z' \-.]*[a-z.]$|^[a-z]$/.test(t) && t.length <= 60 && t.split(" ").length <= 6;
+  return /^[a-z][a-z' \-.]*[a-z.]$|^[a-z]$/.test(t) && t.length <= 60 && t.split(" ").length <= 8;
 }
 
 export function uniqueTerms(list: string[]): string[] {

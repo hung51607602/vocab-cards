@@ -141,7 +141,7 @@ export default function WordsPage() {
     }
   }
 
-  function goPractice(path: "/review" | "/spell") {
+  function goPractice(path: "/review" | "/spell" | "/read?from=words") {
     saveIds("reviewSelection", [...selected]);
     router.push(path);
   }
@@ -367,7 +367,7 @@ export default function WordsPage() {
       {/* 选择模式的操作栏 */}
       {selecting && (
         <div className="fixed inset-x-0 bottom-[calc(64px+env(safe-area-inset-bottom))] md:bottom-0 md:left-56 z-30 px-4 pb-3 pt-2">
-          <div className="max-w-3xl mx-auto rounded-2xl bg-surface border border-line shadow-card p-2 flex items-center gap-1.5">
+          <div className="max-w-3xl mx-auto rounded-2xl bg-surface border border-line shadow-card p-2 flex items-center gap-1">
             <button
               onClick={() =>
                 setMany(
@@ -375,24 +375,37 @@ export default function WordsPage() {
                   !allShownSelected,
                 )
               }
-              className="h-10 px-3 rounded-xl text-sm text-ink-2 hover:bg-surface-2 shrink-0"
+              className="h-10 px-2 rounded-xl text-sm text-ink-2 hover:bg-surface-2 shrink-0"
             >
               {allShownSelected ? "取消全选" : "全选"}
             </button>
-            <span className="text-sm text-ink-3 tabular-nums flex-1 truncate">已选 {selected.size}</span>
+            <span className="text-sm text-ink-3 tabular-nums flex-1 whitespace-nowrap">已选 {selected.size}</span>
             <button
               disabled={!selected.size}
               onClick={() => setConfirmDelete([...selected])}
               aria-label="删除所选"
-              className="size-10 rounded-xl text-danger hover:bg-surface-2 flex items-center justify-center disabled:opacity-30"
+              className="size-9 shrink-0 rounded-xl text-danger hover:bg-surface-2 flex items-center justify-center disabled:opacity-30"
             >
               <Trash2 className="size-[18px]" />
             </button>
-            <Button variant="secondary" className="h-10 px-3 text-sm" disabled={!selected.size} onClick={() => goPractice("/spell")}>
+            <Button
+              variant="secondary"
+              className="h-10 px-2.5 text-sm shrink-0"
+              disabled={!selected.size}
+              onClick={() => goPractice("/spell")}
+            >
               拼写
             </Button>
-            <Button className="h-10 px-3 text-sm" disabled={!selected.size} onClick={() => goPractice("/review")}>
-              复习所选
+            <Button
+              variant="secondary"
+              className="h-10 px-2.5 text-sm shrink-0"
+              disabled={!selected.size}
+              onClick={() => goPractice("/read?from=words")}
+            >
+              阅读
+            </Button>
+            <Button className="h-10 px-2.5 text-sm shrink-0" disabled={!selected.size} onClick={() => goPractice("/review")}>
+              复习
             </Button>
           </div>
         </div>

@@ -1,5 +1,9 @@
 import type {
   ActiveBatch,
+  Article,
+  ArticleSummary,
+  ContextNote,
+  SentenceNote,
   ExtraExample,
   Grouping,
   Memo,
@@ -49,4 +53,16 @@ export interface Store {
   deleteMemo(id: string): Promise<void>;
 
   aiUsageInc(): Promise<number>;
+
+  // ===== 共享词条（不在词库里的词也能查） =====
+  getEntries(terms: string[]): Promise<Record<string, WordContent | null>>;
+  findWordsByTerms(terms: string[]): Promise<UserWord[]>;
+
+  // ===== 阅读 =====
+  listArticles(): Promise<ArticleSummary[]>;
+  getArticle(id: string): Promise<Article | null>;
+  createArticle(a: Omit<Article, "id" | "created_at" | "context_notes" | "sentence_notes">): Promise<Article>;
+  deleteArticle(id: string): Promise<void>;
+  addArticleNote(id: string, field: "context", key: string, value: ContextNote): Promise<void>;
+  addArticleNote(id: string, field: "sentence", key: string, value: SentenceNote): Promise<void>;
 }

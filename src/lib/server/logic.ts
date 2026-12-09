@@ -8,31 +8,61 @@ import { chunk, sanitizeContent, summarize } from "../util";
 
 // ================= 卡片内容 =================
 
-/** 给缺少内容的单词调用 AI 生成（并行，最多 4 个同时），结果存入共享词条表 */
+/** 生成一个词（或词组）的卡片内容并存入共享词条表 */
+async function generateEntry(store: Store, profile: Profile, term: string) {
+  await aiGuard(store);
+  const raw = await aiJson(profile.settings.aiProvider, contentPrompt(term), () => mockContent(term));
+  const content = sanitizeContent(term, raw);
+  if (!content) throw new Error("AI 返回的内容不完整");
+  const summary = summarize(content);
+  await store.saveEntry(term, content, summary);
+  return { content, summary };
+}
+
+/** 并行执行（最多 4 个同时） */
+async function pool<T>(items: T[], fn: (item: T) => Promise<void>) {
+  const queue = [...items];
+  const worker = async () => {
+    while (queue.length) await fn(queue.shift()!);
+  };
+  await Promise.all(Array.from({ length: Math.min(4, items.length) }, worker));
+}
+
+/** 给缺少内容的单词调用 AI 生成，结果存入共享词条表 */
 export async function ensureContent(store: Store, profile: Profile, words: UserWordFull[]) {
-  const missing = words.filter((w) => !w.content);
   const errors: Record<string, string> = {};
-  const queue = [...missing];
-  async function worker() {
-    while (queue.length) {
-      const w = queue.shift()!;
+  await pool(
+    words.filter((w) => !w.content),
+    async (w) => {
       try {
-        await aiGuard(store);
-        const p = contentPrompt(w.term);
-        const raw = await aiJson(profile.settings.aiProvider, p, () => mockContent(w.term));
-        const content = sanitizeContent(w.term, raw);
-        if (!content) throw new Error("AI 返回的内容不完整");
-        const summary = summarize(content);
-        await store.saveEntry(w.term, content, summary);
-        w.content = content;
-        w.summary = summary;
+        const r = await generateEntry(store, profile, w.term);
+        w.content = r.content;
+        w.summary = r.summary;
       } catch (e) {
         errors[w.id] = e instanceof Error ? e.message : "生成失败";
       }
-    }
-  }
-  await Promise.all(Array.from({ length: Math.min(4, missing.length) }, worker));
+    },
+  );
   return errors;
+}
+
+/** 按词条取卡片内容（不要求在词库里）；generate=true 时缺的会即时生成 */
+export async function ensureEntries(store: Store, profile: Profile, terms: string[], generate: boolean) {
+  const contents = await store.getEntries(terms);
+  const errors: Record<string, string> = {};
+  if (generate) {
+    await pool(
+      terms.filter((t) => !contents[t]),
+      async (t) => {
+        try {
+          contents[t] = (await generateEntry(store, profile, t)).content;
+        } catch (e) {
+          errors[t] = e instanceof Error ? e.message : "生成失败";
+        }
+      },
+    );
+  }
+  return { contents, errors };
 }
 
 // ================= 分组 =================

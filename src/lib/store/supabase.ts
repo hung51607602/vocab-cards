@@ -3,6 +3,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabaseAdmin } from "../supabase/server";
 import {
   DEFAULT_SETTINGS,
+  type Article,
+  type ArticleSummary,
+  type ContextNote,
+  type SentenceNote,
   type ExtraExample,
   type Memo,
   type Profile,
@@ -205,5 +209,66 @@ export class SupabaseStore implements Store {
 
   async aiUsageInc(): Promise<number> {
     return Number(check(await this.db.rpc("ai_usage_inc")));
+  }
+
+  // ===== 共享词条 =====
+  async getEntries(terms: string[]) {
+    const out: Record<string, WordContent | null> = {};
+    for (const part of chunk([...new Set(terms)], 100)) {
+      const rows = check(await this.db.from("word_entries").select("term,content").in("term", part)) as Row[];
+      for (const r of rows) out[r.term as string] = (r.content as WordContent) ?? null;
+    }
+    return out;
+  }
+
+  async findWordsByTerms(terms: string[]): Promise<UserWord[]> {
+    const out: UserWord[] = [];
+    for (const part of chunk([...new Set(terms)], 100)) {
+      const rows = check(await this.db.from("user_words").select(`${WORD_COLS},entry:word_entries(summary)`).in("term", part)) as Row[];
+      out.push(...rows.map(toWord));
+    }
+    return out;
+  }
+
+  // ===== 阅读 =====
+  async listArticles(): Promise<ArticleSummary[]> {
+    const rows = check(
+      await this.db
+        .from("articles")
+        .select("id,title,genre,topic,mode,created_at,targets")
+        .order("created_at", { ascending: false })
+        .limit(200),
+    ) as Row[];
+    return rows.map((r) => ({
+      id: r.id as string,
+      title: r.title as string,
+      genre: r.genre as Article["genre"],
+      topic: (r.topic as string) ?? null,
+      mode: r.mode as Article["mode"],
+      created_at: r.created_at as string,
+      targetCount: Array.isArray(r.targets) ? r.targets.length : 0,
+    }));
+  }
+
+  async getArticle(id: string): Promise<Article | null> {
+    return (check(await this.db.from("articles").select("*").eq("id", id).maybeSingle()) as Article | null) ?? null;
+  }
+
+  async createArticle(a: Omit<Article, "id" | "created_at" | "context_notes" | "sentence_notes">): Promise<Article> {
+    return check(
+      await this.db
+        .from("articles")
+        .insert({ ...a, user_id: this.userId })
+        .select("*")
+        .single(),
+    ) as Article;
+  }
+
+  async deleteArticle(id: string) {
+    check(await this.db.from("articles").delete().eq("id", id));
+  }
+
+  async addArticleNote(id: string, field: "context" | "sentence", key: string, value: ContextNote | SentenceNote) {
+    check(await this.db.rpc("article_add_note", { p_id: id, p_field: field, p_key: key, p_value: value }));
   }
 }

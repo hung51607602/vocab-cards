@@ -1,4 +1,4 @@
-import type { GroupMethod, Scene, Settings, Sense } from "../types";
+import type { Genre, GroupMethod, Scene, Settings, Sense } from "../types";
 import { SCENE_LABELS } from "../types";
 
 const SYSTEM =
@@ -122,6 +122,84 @@ ${terms.map((t) => `${t.term}${t.zh ? ` — ${t.zh}` : ""}`).join("\n")}
 
 Return JSON: {"assign": {"item": "组名", ...}}`,
     maxTokens: 4000,
+    temperature: 0.3,
+  };
+}
+
+// ============ 5. 阅读：生成文章 ============
+const GENRE_DESC: Record<Genre, string> = {
+  news: "a news report (headline-style title, inverted pyramid, quotes from people involved)",
+  feature: "a magazine feature article (engaging opening, background, several viewpoints)",
+  blog: "a personal blog post (first person, reflective, conversational but well written)",
+  opinion: "an opinion piece / newspaper column (clear stance, arguments, counter-argument, conclusion)",
+  interview: "an interview write-up (short introduction, then Q&A or reported speech)",
+  letter: "a letter to the editor or formal letter (purpose stated, reasons, request or suggestion)",
+  story: "a short story (narrative with a clear setting, tension and a reflective ending)",
+};
+
+export function articlePrompt(targets: string[], genre: Genre) {
+  return {
+    system: SYSTEM,
+    user: `Write an ORIGINAL English reading passage in the style of the HKDSE English Language Paper 1 (Reading), Part B2 — the more difficult section, aimed at strong Hong Kong secondary students (about CEFR C1).
+
+Requirements:
+- Text type: ${GENRE_DESC[genre]}.
+- Content relevant to Hong Kong (local life, youth, society, culture, technology, environment, etc.). Choose the topic yourself so that the vocabulary below fits naturally.
+- Length: 250–350 words, 3–5 paragraphs, plus a title.
+- Language: authentic DSE Part B2 level — varied sentence structures (relative clauses, participle phrases, inversion, conditionals), precise vocabulary and natural idiomatic expressions. It must still read smoothly; do not stuff it with rare words.
+- Use SOME of these words the student has studied, where they fit naturally (inflected forms are fine). Naturalness comes first; you do not need to use all of them:
+${targets.map((t) => `  - ${t}`).join("\n")}
+- Mark 6–12 useful multi-word expressions (phrasal verbs, idioms, fixed collocations, linking phrases) by wrapping them EXACTLY as they appear in the text with double curly braces, e.g. "the plan was {{put on hold}}". Never wrap single words. Do not nest braces.
+
+Return JSON:
+{
+  "title": "...",
+  "topic": "主题（中文，≤8字）",
+  "paragraphs": [["First sentence of paragraph 1.", "Second sentence."], ["Paragraph 2 sentence 1.", "..."]],
+  "used": [{"term": "a word from the list above exactly as given", "forms": ["form(s) as they appear in the text"]}],
+  "hard_words": [{"word": "form as it appears in the text", "lemma": "dictionary form", "pos": "v.", "zh": "在本文中的中文意思（≤10字）", "en": "meaning in this context (≤12 simple words)"}],
+  "phrases": [{"text": "exactly the text inside {{ }}", "lemma": "dictionary form, e.g. put sth. on hold", "pos": "phr.", "zh": "在本文中的中文意思（≤12字）", "en": "meaning in this context (≤12 simple words)"}]
+}
+Rules for the lists:
+- "paragraphs": each sentence is a separate string; keep punctuation and the {{ }} marks inside the sentences.
+- "used": only words from the list above that you actually used.
+- "hard_words": 10–18 single words in the passage that a Hong Kong secondary student is likely NOT to know (above B2), excluding words from the list above. Give the meaning IN THIS CONTEXT.
+- "phrases": one entry for every {{ }} expression, in order.
+- pos uses abbreviations: n. v. adj. adv. prep. conj. phr.`,
+    maxTokens: 5000,
+    temperature: 0.85,
+  };
+}
+
+// ============ 6. 阅读：点词时的文中意思 ============
+export function contextPrompt(text: string, sentence: string) {
+  return {
+    system: SYSTEM,
+    user: `In the sentence below, what does "${text}" mean?
+Sentence: """${sentence}"""
+Return JSON: {"lemma": "dictionary form (base form of a word; for a multi-word expression its dictionary form, e.g. take sth. into account)", "pos": "n./v./adj./adv./prep./conj./phr. etc.", "zh": "在这句里的中文意思（≤10字）", "en": "meaning in this sentence (≤12 simple words)"}`,
+    maxTokens: 300,
+    temperature: 0.2,
+  };
+}
+
+// ============ 7. 阅读：句子解析 ============
+export function sentencePrompt(sentence: string, paragraph: string) {
+  return {
+    system: SYSTEM,
+    user: `Help a Hong Kong secondary student understand this sentence from a DSE-level reading passage.
+Sentence: """${sentence}"""
+Paragraph (for context): """${paragraph}"""
+
+Return JSON (explanations in simplified Chinese, concise):
+{
+  "translation": "自然通顺的中文翻译",
+  "main": "句子主干，用英文原文写出（主语 + 谓语 + 宾语/表语），例如 The plan ... was put on hold",
+  "parts": [{"text": "英文原文片段（从句、分词短语、插入语等）", "note": "它的语法作用与意思（≤30字）"}],
+  "points": [{"title": "值得学的句式/语法点名称", "explain": "说明它的用法，可附一个简短的仿写例子（≤50字）"}]
+}
+"parts": 0–4 items, only the structures that make the sentence hard. "points": 0–3 items; leave empty if the sentence is simple.`,
+    maxTokens: 1200,
     temperature: 0.3,
   };
 }

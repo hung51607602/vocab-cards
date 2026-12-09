@@ -9,6 +9,18 @@ import { useMe } from "./MeProvider";
 
 /** 在例句里高亮目标词（包括常见变形，如 abandoned / allocating） */
 export function Highlight({ text, term }: { text: string; term: string }) {
+  // 词组：原文里能完整找到就整段高亮
+  if (term.includes(" ")) {
+    const i = text.toLowerCase().indexOf(term.toLowerCase());
+    if (i >= 0)
+      return (
+        <>
+          {text.slice(0, i)}
+          <span className="text-ink font-medium">{text.slice(i, i + term.length)}</span>
+          {text.slice(i + term.length)}
+        </>
+      );
+  }
   const words = term
     .toLowerCase()
     .split(/\s+/)
@@ -42,7 +54,7 @@ export function Highlight({ text, term }: { text: string; term: string }) {
   );
 }
 
-function Label({ children, right }: { children: React.ReactNode; right?: React.ReactNode }) {
+export function Label({ children, right }: { children: React.ReactNode; right?: React.ReactNode }) {
   return (
     <div className="flex items-center justify-between mb-2">
       <span className="text-[11px] font-medium tracking-[0.12em] text-ink-3">{children}</span>
@@ -51,7 +63,7 @@ function Label({ children, right }: { children: React.ReactNode; right?: React.R
   );
 }
 
-function ExampleList({ list, term }: { list: Example[]; term: string }) {
+export function ExampleList({ list, term }: { list: Example[]; term: string }) {
   const { settings } = useMe();
   return (
     <ul className="space-y-3">

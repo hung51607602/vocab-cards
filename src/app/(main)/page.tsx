@@ -1,5 +1,5 @@
 "use client";
-import { ArrowRight, BookOpen, Keyboard, Layers, Plus, RotateCcw, Sparkles } from "lucide-react";
+import { ArrowRight, BookOpen, BookOpenText, ChevronRight, Keyboard, Layers, Plus, RotateCcw, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useMe } from "@/components/MeProvider";
@@ -162,6 +162,20 @@ export default function HomePage() {
               <p className="text-[13px] text-ink-3 mt-0.5">{state.toReview > 0 ? `${state.toReview} 个还要背` : "巩固学过的词"}</p>
             </Link>
           </div>
+
+          <Link
+            href="/read"
+            className="flex items-center gap-3 rounded-2xl bg-surface border border-line p-4 active:scale-[0.99] transition"
+          >
+            <span className="size-9 rounded-xl bg-good-soft text-good flex items-center justify-center shrink-0">
+              <BookOpenText className="size-[18px]" />
+            </span>
+            <div className="flex-1 min-w-0">
+              <p className="font-medium">阅读</p>
+              <p className="text-[13px] text-ink-3 mt-0.5">用学过的词读一篇 DSE 短文</p>
+            </div>
+            <ChevronRight className="size-4 text-ink-3" />
+          </Link>
 
           <Card className="p-4 flex items-center justify-around text-center">
             {[

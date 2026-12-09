@@ -3,6 +3,10 @@ import { promises as fs } from "fs";
 import path from "path";
 import {
   DEFAULT_SETTINGS,
+  type Article,
+  type ArticleSummary,
+  type ContextNote,
+  type SentenceNote,
   type ExtraExample,
   type Memo,
   type Profile,
@@ -28,6 +32,7 @@ interface DB {
   logs: { id: string; mode: ViewMode; result: ViewResult | null; at: string }[];
   memos: Memo[];
   usage: Record<string, number>;
+  articles?: Article[];
 }
 
 const FILE = path.join(process.cwd(), ".data", "demo.json");
@@ -248,5 +253,57 @@ export class LocalStore implements Store {
     db.usage[k] = (db.usage[k] ?? 0) + 1;
     await save();
     return db.usage[k];
+  }
+
+  async getEntries(terms: string[]) {
+    const db = await load();
+    return Object.fromEntries(terms.filter((t) => db.entries[t]).map((t) => [t, db.entries[t].content]));
+  }
+
+  async findWordsByTerms(terms: string[]): Promise<UserWord[]> {
+    const set = new Set(terms);
+    return (await this.listWords()).filter((w) => set.has(w.term));
+  }
+
+  async listArticles(): Promise<ArticleSummary[]> {
+    const db = await load();
+    return [...(db.articles ?? [])]
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))
+      .map((a) => ({
+        id: a.id,
+        title: a.title,
+        genre: a.genre,
+        topic: a.topic,
+        mode: a.mode,
+        created_at: a.created_at,
+        targetCount: a.targets.length,
+      }));
+  }
+
+  async getArticle(id: string) {
+    return (await load()).articles?.find((a) => a.id === id) ?? null;
+  }
+
+  async createArticle(a: Omit<Article, "id" | "created_at" | "context_notes" | "sentence_notes">) {
+    const db = await load();
+    const article: Article = { ...a, id: uid(), created_at: new Date().toISOString(), context_notes: {}, sentence_notes: {} };
+    db.articles = [...(db.articles ?? []), article];
+    await save();
+    return article;
+  }
+
+  async deleteArticle(id: string) {
+    const db = await load();
+    db.articles = (db.articles ?? []).filter((a) => a.id !== id);
+    await save();
+  }
+
+  async addArticleNote(id: string, field: "context" | "sentence", key: string, value: ContextNote | SentenceNote) {
+    const db = await load();
+    const a = db.articles?.find((x) => x.id === id);
+    if (!a) return;
+    if (field === "context") a.context_notes = { ...a.context_notes, [key]: value as ContextNote };
+    else a.sentence_notes = { ...a.sentence_notes, [key]: value as SentenceNote };
+    await save();
   }
 }

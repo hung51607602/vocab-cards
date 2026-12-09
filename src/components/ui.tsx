@@ -95,40 +95,59 @@ export function Empty({ icon, title, sub, action }: { icon: React.ReactNode; tit
 }
 
 /** 底部弹出面板（手机）/ 居中对话框（电脑） */
+/**
+ * 底部弹出面板（手机）/ 居中对话框（电脑）
+ * peek：阅读时用的轻量版——背景不变暗不模糊、高度较矮、电脑上从右侧滑出，不挡住正在读的文章
+ */
 export function Sheet({
   open,
   onClose,
   title,
   children,
+  footer,
+  peek,
 }: {
   open: boolean;
   onClose: () => void;
   title?: React.ReactNode;
   children: React.ReactNode;
+  footer?: React.ReactNode;
+  peek?: boolean;
 }) {
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
     const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    if (!peek) document.body.style.overflow = "hidden";
     return () => {
       window.removeEventListener("keydown", onKey);
       document.body.style.overflow = prev;
     };
-  }, [open, onClose]);
+  }, [open, onClose, peek]);
   if (!open || typeof document === "undefined") return null;
   return createPortal(
     <div
       data-no-flip
       onClick={(e) => e.stopPropagation()}
-      className="fixed inset-0 z-50 flex items-end md:items-center justify-center"
+      className={cx(
+        "fixed inset-0 z-50 flex items-end justify-center",
+        peek ? "md:items-stretch md:justify-end pointer-events-none" : "md:items-center",
+      )}
       role="dialog"
       aria-modal="true"
     >
-      <div className="absolute inset-0 bg-black/35 backdrop-blur-[2px] fade-up" onClick={onClose} />
-      <div className="relative w-full md:max-w-lg max-h-[88dvh] bg-surface rounded-t-3xl md:rounded-3xl shadow-card flex flex-col fade-up safe-bottom">
-        <div className="flex items-center justify-between px-5 pt-4 pb-2">
+      {/* peek 模式没有遮罩：可以继续滚动、直接点其他词 */}
+      {!peek && <div className="absolute inset-0 bg-black/35 backdrop-blur-[2px] fade-up" onClick={onClose} />}
+      <div
+        className={cx(
+          "relative w-full bg-surface rounded-t-3xl shadow-card flex flex-col fade-up safe-bottom",
+          peek
+            ? "max-h-[68dvh] md:max-h-none md:h-full md:w-[440px] md:rounded-none md:rounded-l-3xl md:border-l md:border-line"
+            : "md:max-w-lg max-h-[88dvh] md:rounded-3xl",
+        )}
+      >
+        <div className={cx("flex items-center justify-between px-5 pt-4", peek ? "pb-0" : "pb-2")}>
           <div className="font-semibold text-[17px]">{title}</div>
           <button
             onClick={onClose}
@@ -138,7 +157,10 @@ export function Sheet({
             <X className="size-5" />
           </button>
         </div>
-        <div className="overflow-y-auto thin-scroll px-5 pb-6">{children}</div>
+        <div className={cx("overflow-y-auto thin-scroll px-5 overscroll-contain", footer ? "pb-4" : "pb-6", peek && "flex-1")}>
+          {children}
+        </div>
+        {footer && <div className="px-5 pt-3 pb-4 border-t border-line">{footer}</div>}
       </div>
     </div>,
     document.body,

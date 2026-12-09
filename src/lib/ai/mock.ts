@@ -115,3 +115,94 @@ export function mockAssign(terms: string[], groups: string[]) {
   const names = groups.length ? groups : DEMO_GROUPS;
   return { assign: Object.fromEntries(terms.map((t, i) => [t, names[i % names.length]])) };
 }
+
+// ===== 阅读（演示模式） =====
+const DEMO_ARTICLE = {
+  title: "When the Night Market Fell Silent",
+  topic: "夜市与社区",
+  paragraphs: [
+    [
+      "For decades, the night market on Temple Street was the beating heart of Yau Ma Tei, a place where hawkers, tourists and late-night workers rubbed shoulders under strings of naked bulbs.",
+      "Yet by the time the pandemic arrived, many stall owners had already begun to {{call it a day}}, unable to compete with online shopping and soaring rents.",
+    ],
+    [
+      "Rather than abandon the market altogether, a group of young volunteers decided to {{take matters into their own hands}}.",
+      "They persuaded the district council to allocate a modest sum for lighting and signage, and advocated a weekend programme of street performances that would draw younger crowds.",
+      "Not everyone was convinced; some veteran hawkers viewed the newcomers with suspicion, fearing that their livelihoods would {{come under scrutiny}} once again.",
+    ],
+    [
+      "Compromise, it turned out, was inevitable.",
+      "The volunteers agreed to keep the traditional fortune tellers at the centre of the market, while the hawkers accepted shorter opening hours to mitigate complaints about noise.",
+      "What emerged was not a nostalgic replica of the past but something more resilient: a market that had learned to {{adapt to}} a city that never stands still.",
+    ],
+    [
+      "Whether the revival will last remains an open question.",
+      "Footfall has improved, but rising costs could once again cause conditions to deteriorate.",
+      "For now, however, the lights are back on, and that alone is {{a far cry from}} the silence of three years ago.",
+    ],
+  ],
+  hard_words: [
+    { word: "hawkers", lemma: "hawker", pos: "n.", zh: "小贩", en: "people who sell things in the street" },
+    { word: "livelihoods", lemma: "livelihood", pos: "n.", zh: "生计", en: "ways of earning money to live" },
+    { word: "veteran", lemma: "veteran", pos: "adj.", zh: "资深的", en: "having done something for a long time" },
+    { word: "nostalgic", lemma: "nostalgic", pos: "adj.", zh: "怀旧的", en: "making you think of the happy past" },
+    { word: "replica", lemma: "replica", pos: "n.", zh: "复制品", en: "an exact copy" },
+    { word: "revival", lemma: "revival", pos: "n.", zh: "复兴", en: "becoming active or popular again" },
+    { word: "footfall", lemma: "footfall", pos: "n.", zh: "人流量", en: "number of people visiting a place" },
+    { word: "signage", lemma: "signage", pos: "n.", zh: "标志牌", en: "signs that give information" },
+  ],
+  phrases: [
+    { text: "call it a day", lemma: "call it a day", pos: "phr.", zh: "收工；不再做", en: "to stop doing something" },
+    {
+      text: "take matters into their own hands",
+      lemma: "take matters into one's own hands",
+      pos: "phr.",
+      zh: "自己动手解决",
+      en: "to deal with a problem yourself",
+    },
+    { text: "come under scrutiny", lemma: "come under scrutiny", pos: "phr.", zh: "受到审视", en: "to be examined carefully" },
+    { text: "adapt to", lemma: "adapt to", pos: "phr.", zh: "适应", en: "to change to suit new conditions" },
+    { text: "a far cry from", lemma: "a far cry from", pos: "phr.", zh: "与……大不相同", en: "very different from" },
+  ],
+};
+
+export function mockArticle(targets: string[]) {
+  const text = DEMO_ARTICLE.paragraphs.flat().join(" ").toLowerCase();
+  const used = targets
+    .map((term) => {
+      const stem = term.length > 4 ? term.replace(/(e|y)$/, "") : term;
+      const m = text.match(new RegExp(`\\b${stem.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[a-z]*`, "i"));
+      return m ? { term, forms: [m[0]] } : null;
+    })
+    .filter((x): x is { term: string; forms: string[] } => !!x);
+  return { ...DEMO_ARTICLE, used };
+}
+
+export function mockContext(text: string) {
+  const w = text.toLowerCase().replace(/[^a-z' -]/g, "");
+  const lemma = w.replace(/(ing|ed|es|s)$/, "") || w;
+  return {
+    lemma: lemma.length > 2 ? lemma : w,
+    pos: w.includes(" ") ? "phr." : "v.",
+    zh: "（演示）文中意思",
+    en: `meaning of "${w}" here`,
+  };
+}
+
+export function mockSentence(sentence: string) {
+  return {
+    translation: "（演示）这里会显示这句话自然通顺的中文翻译。",
+    main: sentence.split(/[,;]/)[0].replace(/\{\{|\}\}/g, ""),
+    parts: [
+      {
+        text:
+          sentence
+            .split(",")[1]
+            ?.trim()
+            .replace(/\{\{|\}\}/g, "") ?? "…",
+        note: "（演示）这个片段的语法作用",
+      },
+    ],
+    points: [{ title: "（演示）句式要点", explain: "配置 AI Key 后，这里会讲解值得学的句式，并附仿写例子。" }],
+  };
+}

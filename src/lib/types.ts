@@ -141,3 +141,53 @@ export interface Stats {
 
 export type ViewMode = "learn" | "review" | "spell";
 export type ViewResult = "known" | "learning" | "correct" | "wrong";
+
+// ===== 阅读 =====
+export type Genre = "news" | "feature" | "blog" | "opinion" | "interview" | "letter" | "story";
+
+export const GENRE_LABELS: Record<Genre, string> = {
+  news: "新闻报道",
+  feature: "杂志专题",
+  blog: "网志",
+  opinion: "评论文章",
+  interview: "访问",
+  letter: "书信",
+  story: "短篇故事",
+};
+
+/** 文中意思（某个词/词组在这篇文章里的意思） */
+export interface ContextNote {
+  lemma: string; // 原形 / 词组的词典形式，用来查卡片、加入词库
+  pos: string;
+  zh: string;
+  en: string;
+}
+
+export interface SentenceNote {
+  translation: string;
+  main: string; // 句子主干
+  parts: { text: string; note: string }[]; // 从句、特殊结构
+  points: { title: string; explain: string }[]; // 值得学的句式 / 语法点
+}
+
+export interface ArticleBody {
+  paragraphs: string[][]; // 段落 → 句子；词组用 {{ }} 标出
+  used: { term: string; forms: string[] }[]; // 用到的学过的词及其在文中的形式
+  hard_words: (ContextNote & { word: string })[]; // 较难的词（预先生成文中意思）
+  phrases: (ContextNote & { text: string })[]; // 文中标出的词组
+}
+
+export interface Article {
+  id: string;
+  title: string;
+  genre: Genre;
+  topic: string | null;
+  mode: "ai" | "custom";
+  targets: { id: string; term: string }[];
+  body: ArticleBody;
+  context_notes: Record<string, ContextNote>; // 点词时即时生成的文中意思（缓存）
+  sentence_notes: Record<string, SentenceNote>; // 句子解析（缓存），键为 "段落.句子"
+  created_at: string;
+}
+
+export type ArticleSummary = Pick<Article, "id" | "title" | "genre" | "topic" | "mode" | "created_at"> & { targetCount: number };

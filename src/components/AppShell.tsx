@@ -1,14 +1,25 @@
 "use client";
-import { BookOpen, ChartNoAxesColumn, Keyboard, ListChecks, NotebookPen, Plus, RotateCcw, Settings, User } from "lucide-react";
+import {
+  BookOpen,
+  BookOpenText,
+  ChartNoAxesColumn,
+  Keyboard,
+  ListChecks,
+  NotebookPen,
+  Plus,
+  RotateCcw,
+  Settings,
+  User,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cx } from "./ui";
 import { useMe } from "./MeProvider";
 
-const FOCUS_ROUTES = ["/learn", "/review/session", "/spell/session"];
+const FOCUS_ROUTES = ["/learn", "/review/session", "/spell/session", "/read/"];
 
 const TABS = [
-  { href: "/", label: "学习", icon: BookOpen, match: (p: string) => p === "/" || p.startsWith("/spell") },
+  { href: "/", label: "学习", icon: BookOpen, match: (p: string) => p === "/" || p.startsWith("/spell") || p.startsWith("/read") },
   { href: "/review", label: "复习", icon: RotateCcw, match: (p: string) => p.startsWith("/review") },
   { href: "/upload", label: "上传", icon: Plus, match: (p: string) => p.startsWith("/upload"), center: true },
   { href: "/words", label: "单词表", icon: ListChecks, match: (p: string) => p.startsWith("/words") },
@@ -19,6 +30,7 @@ const SIDE = [
   { href: "/", label: "背单词", icon: BookOpen, match: (p: string) => p === "/" },
   { href: "/spell", label: "拼写", icon: Keyboard, match: (p: string) => p.startsWith("/spell") },
   { href: "/review", label: "复习", icon: RotateCcw, match: (p: string) => p.startsWith("/review") },
+  { href: "/read", label: "阅读", icon: BookOpenText, match: (p: string) => p.startsWith("/read") },
   { href: "/words", label: "单词表", icon: ListChecks, match: (p: string) => p.startsWith("/words") },
   { href: "/upload", label: "上传单词", icon: Plus, match: (p: string) => p.startsWith("/upload") },
   { href: "/me", label: "统计", icon: ChartNoAxesColumn, match: (p: string) => p === "/me" },

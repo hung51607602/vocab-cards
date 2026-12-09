@@ -66,6 +66,22 @@ create table if not exists public.ai_usage (
   primary key (user_id, day)
 );
 
+-- 7. 阅读文章（含查过的文中意思、句子解析缓存）
+create table if not exists public.articles (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  title text not null,
+  genre text not null,
+  topic text,
+  mode text not null default 'ai',
+  targets jsonb not null default '[]',
+  body jsonb not null,
+  context_notes jsonb not null default '{}',
+  sentence_notes jsonb not null default '{}',
+  created_at timestamptz not null default now()
+);
+create index if not exists articles_user_idx on public.articles (user_id, created_at desc);
+
 -- ============ 行级权限（每个人只能看到自己的数据） ============
 alter table public.profiles enable row level security;
 alter table public.word_entries enable row level security;
@@ -73,6 +89,7 @@ alter table public.user_words enable row level security;
 alter table public.review_logs enable row level security;
 alter table public.memos enable row level security;
 alter table public.ai_usage enable row level security;
+alter table public.articles enable row level security;
 
 drop policy if exists "own profile" on public.profiles;
 create policy "own profile" on public.profiles for all
@@ -96,6 +113,10 @@ create policy "own memos" on public.memos for all
 
 drop policy if exists "own usage" on public.ai_usage;
 create policy "own usage" on public.ai_usage for all
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+drop policy if exists "own articles" on public.articles;
+create policy "own articles" on public.articles for all
   using (user_id = auth.uid()) with check (user_id = auth.uid());
 
 -- ============ 函数 ============
@@ -153,6 +174,19 @@ returns json language sql security invoker as $$
     'unseen', count(*) filter (where seen_count = 0)
   ) from public.user_words where user_id = auth.uid();
 $$;
+
+-- 往文章里追加一条缓存（文中意思 / 句子解析），用合并的方式，避免同时写入互相覆盖
+create or replace function public.article_add_note(p_id uuid, p_field text, p_key text, p_value jsonb)
+returns void language plpgsql security invoker as $$
+begin
+  if p_field = 'context' then
+    update public.articles set context_notes = context_notes || jsonb_build_object(p_key, p_value)
+     where id = p_id and user_id = auth.uid();
+  elsif p_field = 'sentence' then
+    update public.articles set sentence_notes = sentence_notes || jsonb_build_object(p_key, p_value)
+     where id = p_id and user_id = auth.uid();
+  end if;
+end $$;
 
 -- ============ 权限（让登录用户可以通过 API 访问上面的表和函数；具体行仍受 RLS 限制） ============
 grant usage on schema public to authenticated;
