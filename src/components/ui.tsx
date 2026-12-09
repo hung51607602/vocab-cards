@@ -143,7 +143,7 @@ export function Sheet({
         className={cx(
           "relative w-full bg-surface rounded-t-3xl shadow-card flex flex-col fade-up safe-bottom",
           peek
-            ? "max-h-[68dvh] md:max-h-none md:h-full md:w-[440px] md:rounded-none md:rounded-l-3xl md:border-l md:border-line"
+            ? "pointer-events-auto border-t border-line max-h-[62dvh] md:max-h-none md:h-full md:w-[440px] md:rounded-none md:rounded-l-3xl md:border-l md:border-t-0"
             : "md:max-w-lg max-h-[88dvh] md:rounded-3xl",
         )}
       >
