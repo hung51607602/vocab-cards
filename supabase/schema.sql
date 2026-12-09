@@ -200,3 +200,6 @@ grant usage on schema public to service_role;
 grant all on all tables in schema public to service_role;
 grant all on all sequences in schema public to service_role;
 grant execute on all functions in schema public to service_role;
+
+-- 让 Supabase 立即认得新建的表和函数（不然可能要等一阵子）
+notify pgrst, 'reload schema';

@@ -35,13 +35,16 @@ export default function ReadPage() {
   const [confirmDelete, setConfirmDelete] = useState<ArticleSummary | null>(null);
 
   const load = useCallback(async () => {
-    try {
-      const [a, w] = await Promise.all([api<{ articles: ArticleSummary[] }>("/api/reading"), api<{ words: UserWord[] }>("/api/words")]);
-      setArticles(a.articles);
-      setWords(w.words);
-    } catch (e) {
-      setError(errMsg(e));
-    }
+    // 两个请求分开处理：文章列表出错时，不影响挑词
+    setError(null);
+    await Promise.all([
+      api<{ articles: ArticleSummary[] }>("/api/reading")
+        .then((a) => setArticles(a.articles))
+        .catch((e) => setError(errMsg(e))),
+      api<{ words: UserWord[] }>("/api/words")
+        .then((w) => setWords(w.words))
+        .catch((e) => setError(errMsg(e))),
+    ]);
   }, []);
 
   useEffect(() => {
