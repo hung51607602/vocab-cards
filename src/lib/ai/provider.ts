@@ -26,12 +26,13 @@ export function pickProvider(preferred: AIProvider): AIProvider | null {
   return null;
 }
 
-/** 每人每天的 AI 调用上限 */
+/** 每人每天的 AI 调用上限（只有设置了 AI_DAILY_LIMIT 才会限制） */
 export async function aiGuard(store: Store) {
   if (IS_DEMO) return;
-  const c = serverConfig();
+  const { aiDailyLimit } = serverConfig();
+  if (!aiDailyLimit) return;
   const n = await store.aiUsageInc();
-  if (n > c.aiDailyLimit) throw new HttpError(429, `今天的 AI 使用次数已达上限（${c.aiDailyLimit} 次），明天再来吧`);
+  if (n > aiDailyLimit) throw new HttpError(429, `今天的 AI 使用次数已达上限（${aiDailyLimit} 次），明天再来吧`);
 }
 
 function parseJson<T>(text: string): T {

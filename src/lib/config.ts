@@ -24,7 +24,8 @@ export function serverConfig() {
     deepseekBase: process.env.DEEPSEEK_BASE_URL || "https://api.deepseek.com",
     claudeKey: (process.env.ANTHROPIC_API_KEY ?? "").trim(),
     claudeModel: process.env.CLAUDE_MODEL || "claude-sonnet-5-5",
-    aiDailyLimit: Number(process.env.AI_DAILY_LIMIT || 300),
+    // 每人每天 AI 调用上限；不设置（或设为 0）= 不限制
+    aiDailyLimit: Math.max(0, Number(process.env.AI_DAILY_LIMIT) || 0),
     // 用户名转换成内部邮箱时用的域名（不会真的发邮件）。上线后不要再改，否则旧账号会登录不了
     authEmailDomain: process.env.AUTH_EMAIL_DOMAIN || "users.vocab-cards.app",
   };
